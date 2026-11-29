@@ -1,0 +1,563 @@
+﻿=== COMMIT DIFF ===
+Generated on: 2026-10-09 15:51:57
+Author: Niraj
+-------------------
+
+Give me a Git commit message to copy-paste.
+It should not be too short and not too detailed.
+And add a line in the end with text 'END'
+
+diff --git a/backend/app/config.py b/backend/app/config.py
+index 6ed263e..9e88f96 100644
+--- a/backend/app/config.py
++++ b/backend/app/config.py
+@@ -11,7 +11,10 @@ class Settings:
+     MONGODB_DB_NAME: str = os.getenv("MONGODB_DB_NAME")
+     JWT_SECRET: str = os.getenv("JWT_SECRET")
+     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM")
+-    JWT_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("JWT_TOKEN_EXPIRE_MINUTES"))
++    JWT_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("JWT_TOKEN_EXPIRE_MINUTES", "1440"))
++    ACCESS_TOKEN: str = os.getenv("ACCESS_TOKEN", "")
++
++
+ 
+ settings = Settings()
+ 
+diff --git a/backend/app/feed/__init__.py b/backend/app/feed/__init__.py
+new file mode 100644
+index 0000000..a001a5f
+--- /dev/null
++++ b/backend/app/feed/__init__.py
+@@ -0,0 +1,11 @@
++from app.feed.protocol import parse_binary_packet, LTPPacket, NSEFullDepthPacket, HeartbeatPacket
++from app.feed.client import MarketFeedClient, feed_client
++
++__all__ = [
++    "parse_binary_packet",
++    "LTPPacket",
++    "NSEFullDepthPacket",
++    "HeartbeatPacket",
++    "MarketFeedClient",
++    "feed_client",
++]
+diff --git a/backend/app/feed/client.py b/backend/app/feed/client.py
+new file mode 100644
+index 0000000..bf1366f
+--- /dev/null
++++ b/backend/app/feed/client.py
+@@ -0,0 +1,134 @@
++import asyncio
++import json
++import logging
++from typing import Dict, List, Optional
++import httpx
++import websockets
++from app.config import settings
++from app.feed.protocol import (
++    parse_binary_packet,
++    LTPPacket,
++    NSEFullDepthPacket,
++    HeartbeatPacket,
++)
++
++logger = logging.getLogger("feed_client")
++
++class MarketFeedClient:
++    """
++    Client for 021.trade Developer API & WebSocket Live Market Data Feed.
++    
++    1. Authentication Token Endpoint: POST /auth/token
++    2. Ephemeral WebSocket Key Endpoint: GET /websocket/ephemeral-key (auto re-auth on 401)
++    3. Market Feed WebSocket Stream: wss://.../websocket/market (subscribes & decodes binary packets)
++    """
++
++    BASE_REST_URL = "https://devapi.021.trade/api/developer-api/v1"
++    WS_URL = "wss://devapi.021.trade/api/developer/websocket/market"
++
++    def __init__(self):
++        self.access_token: str = settings.ACCESS_TOKEN
++        self.ephemeral_key: Optional[str] = None
++        self.websocket = None
++        self.is_running: bool = False
++        self.market_cache: Dict[str, dict] = {}
++        self.subscribed_instruments: List[List[int]] = [[1, 2885], [1, 11536], [1, 1333]]
++
++    async def get_ephemeral_key(self) -> str:
++        """
++        Ephemeral WebSocket Key Endpoint (GET /websocket/ephemeral-key)
++        URL: https://devapi.021.trade/api/developer-api/v1/websocket/ephemeral-key
++        Header: Authorization: Bearer <ACCESS_TOKEN>
++        Response: {"data": {"token": "<EPHEMERAL_WS_TOKEN>"}}
++        """
++        token_to_use = self.access_token or settings.ACCESS_TOKEN
++        if not token_to_use:
++            raise ValueError("ACCESS_TOKEN is not configured in backend/.env")
++
++        url = f"{self.BASE_REST_URL}/websocket/ephemeral-key"
++        headers = {"Authorization": f"Bearer {token_to_use}"}
++        
++        logger.info(f"Fetching ephemeral WS key from {url}...")
++        async with httpx.AsyncClient(timeout=10.0) as client:
++            resp = await client.get(url, headers=headers)
++            
++            if resp.status_code != 200:
++                logger.error(f"Failed to fetch ephemeral key [HTTP {resp.status_code}]: {resp.text}")
++                resp.raise_for_status()
++                
++            body = resp.json()
++            ws_token = body.get("data", {}).get("token")
++            if not ws_token:
++                raise ValueError(f"token missing in ephemeral key response: {body}")
++                
++            self.ephemeral_key = ws_token
++            logger.info("Successfully obtained ephemeral WebSocket key.")
++            return self.ephemeral_key
++
++    async def connect_and_listen(self):
++        """
++        3. Market Feed WebSocket Stream (wss://.../websocket/market)
++        URL: wss://devapi.021.trade/api/developer/websocket/market?token=<EPHEMERAL_WS_TOKEN>
++        Sends subscription payload and decodes incoming binary packets.
++        """
++        self.is_running = True
++        
++        while self.is_running:
++            try:
++                ephemeral_token = await self.get_ephemeral_key()
++                ws_uri = f"{self.WS_URL}?token={ephemeral_token}"
++                
++                logger.info(f"Connecting to Market Feed WebSocket...")
++                
++                async with websockets.connect(ws_uri) as ws:
++                    self.websocket = ws
++                    logger.info("WebSocket connection established.")
++
++                    # Send subscription payload on connect
++                    sub_payload = {
++                        "Task": "subscribe",
++                        "Mode": "full",
++                        "Instruments": self.subscribed_instruments
++                    }
++                    await ws.send(json.dumps(sub_payload))
++                    logger.info(f"Sent subscription payload: {sub_payload}")
++
++                    # Continuously decode incoming binary stream frames
++                    async for message in ws:
++                        if isinstance(message, bytes):
++                            packet = parse_binary_packet(message)
++                            if packet:
++                                self._handle_packet(packet)
++                        elif isinstance(message, str):
++                            logger.info(f"Text WS message received: {message}")
++
++            except websockets.exceptions.ConnectionClosed as e:
++                logger.warning(f"WebSocket connection closed: {e}. Reconnecting in 3 seconds...")
++                await asyncio.sleep(3)
++            except Exception as e:
++                logger.error(f"Error in WebSocket feed client: {e}. Reconnecting in 5 seconds...")
++                await asyncio.sleep(5)
++
++    def _handle_packet(self, packet):
++        """
++        Processes decoded binary packets and updates live market depth cache.
++        """
++        if isinstance(packet, LTPPacket):
++            key = f"{packet.exchange_code}_{packet.token}"
++            if key not in self.market_cache:
++                self.market_cache[key] = {}
++            self.market_cache[key]["ltp"] = packet.ltp
++            logger.debug(f"[LTP] Instrument {key}: {packet.ltp}")
++
++        elif isinstance(packet, NSEFullDepthPacket):
++            key = f"{packet.exchange_code}_{packet.token}"
++            self.market_cache[key] = packet.to_dict()
++            logger.debug(f"[FULL DEPTH] Instrument {key} LTP: {packet.ltp} Vol: {packet.volume}")
++
++        elif isinstance(packet, HeartbeatPacket):
++            logger.debug("[HEARTBEAT] Keepalive frame received.")
++
++    def stop(self):
++        self.is_running = False
++
++feed_client = MarketFeedClient()
+diff --git a/backend/app/feed/protocol.py b/backend/app/feed/protocol.py
+new file mode 100644
+index 0000000..f8eeade
+--- /dev/null
++++ b/backend/app/feed/protocol.py
+@@ -0,0 +1,138 @@
++import struct
++from dataclasses import dataclass, asdict
++from typing import Dict, List, Optional, Union
++
++@dataclass
++class LTPPacket:
++    tc: int = 1
++    exchange_code: int = 1
++    token: int = 0
++    ltp: float = 0.0
++
++    def to_dict(self) -> dict:
++        return asdict(self)
++
++@dataclass
++class DepthLevel:
++    price: float = 0.0
++    quantity: int = 0
++    orders: int = 0
++
++@dataclass
++class NSEFullDepthPacket:
++    tc: int = 3
++    exchange_code: int = 1
++    token: int = 0
++    ltp: float = 0.0
++    open: float = 0.0
++    high: float = 0.0
++    low: float = 0.0
++    close: float = 0.0
++    volume: int = 0
++    exchange_timestamp: int = 0
++    bids: List[DepthLevel] = None
++    asks: List[DepthLevel] = None
++
++    def __post_init__(self):
++        if self.bids is None:
++            self.bids = []
++        if self.asks is None:
++            self.asks = []
++
++    def to_dict(self) -> dict:
++        data = asdict(self)
++        return data
++
++@dataclass
++class HeartbeatPacket:
++    tc: int = 10
++
++    def to_dict(self) -> dict:
++        return asdict(self)
++
++def parse_binary_packet(data: bytes) -> Optional[Union[LTPPacket, NSEFullDepthPacket, HeartbeatPacket]]:
++    """
++    Decodes incoming binary WebSocket stream packets from devapi.021.trade.
++    
++    Supported Transaction Codes (TC):
++    - TC 1 (LTP Packet): 12 bytes
++    - TC 3 (NSE Cash Full Depth Packet): 220 bytes
++    - TC 10 (Heartbeat): 2 bytes
++    """
++    if not data or len(data) < 2:
++        return None
++
++    # Read 2-byte Transaction Code (little-endian signed short)
++    try:
++        tc = struct.unpack('<h', data[:2])[0]
++    except Exception:
++        return None
++
++    # TC 10: Heartbeat Packet (2 bytes)
++    if tc == 10:
++        return HeartbeatPacket(tc=10)
++
++    # TC 1: LTP Packet (12 bytes)
++    elif tc == 1:
++        if len(data) < 12:
++            return None
++        try:
++            _, exch, token, raw_ltp = struct.unpack('<hhiI', data[:12])
++            # Price scaling (paise to rupees if > 10000 or raw float/int)
++            ltp = raw_ltp / 100.0 if isinstance(raw_ltp, int) and raw_ltp > 10000 else float(raw_ltp)
++            return LTPPacket(tc=1, exchange_code=exch, token=token, ltp=round(ltp, 2))
++        except Exception:
++            return None
++
++    # TC 3: NSE Cash Full Depth Packet (220 bytes)
++    elif tc == 3:
++        if len(data) < 220:
++            return None
++        try:
++            # Header (40 bytes): TC(h), Exch(h), Token(i), LTP(i), Open(i), High(i), Low(i), Close(i), Volume(q), Timestamp(q)
++            tc_val, exch, token, raw_ltp, raw_open, raw_high, raw_low, raw_close, volume, timestamp = struct.unpack(
++                '<hhiiiiiiqq', data[:40]
++            )
++
++            scale = 100.0 if abs(raw_ltp) > 10000 else 1.0
++            ltp = round(raw_ltp / scale, 2)
++            open_p = round(raw_open / scale, 2)
++            high_p = round(raw_high / scale, 2)
++            low_p = round(raw_low / scale, 2)
++            close_p = round(raw_close / scale, 2)
++
++            bids: List[DepthLevel] = []
++            asks: List[DepthLevel] = []
++            
++            # Parse 5 Bids & 5 Asks (18 bytes per level)
++            offset = 40
++            for _ in range(5):
++                if offset + 10 <= len(data):
++                    b_price, b_qty, b_orders = struct.unpack('<iih', data[offset:offset+10])
++                    bids.append(DepthLevel(price=round(b_price / scale, 2), quantity=b_qty, orders=b_orders))
++                offset += 18
++
++            for _ in range(5):
++                if offset + 10 <= len(data):
++                    a_price, a_qty, a_orders = struct.unpack('<iih', data[offset:offset+10])
++                    asks.append(DepthLevel(price=round(a_price / scale, 2), quantity=a_qty, orders=a_orders))
++                offset += 18
++
++            return NSEFullDepthPacket(
++                tc=3,
++                exchange_code=exch,
++                token=token,
++                ltp=ltp,
++                open=open_p,
++                high=high_p,
++                low=low_p,
++                close=close_p,
++                volume=volume,
++                exchange_timestamp=timestamp,
++                bids=bids,
++                asks=asks
++            )
++        except Exception:
++            return None
++
++    return None
+diff --git a/backend/app/main.py b/backend/app/main.py
+index ace2a7c..9dca15d 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
+ from fastapi import FastAPI
+ from app.database import connect_to_mongo, close_mongo_connection, db_manager
+ from app.routes.auth import router as auth_router
++from app.routes.feed import router as feed_router
+ from fastapi.middleware.cors import CORSMiddleware
+ 
+ @asynccontextmanager
+@@ -33,6 +34,10 @@ app.add_middleware(
+ app.include_router(auth_router)
+ app.include_router(auth_router, prefix="/auth")
+ 
++# Include Market Feed Router (/feed/auth, /feed/ephemeral-key, /feed/start, /feed/depth, etc.)
++app.include_router(feed_router)
++
++
+ 
+ @app.get("/")
+ def read_root():
+@@ -51,3 +56,13 @@ async def db_health_check():
+         }
+     except Exception as e:
+         return {"status": "error", "message": str(e)}
++
++@app.get("/feed/cache")
++def get_feed_cache():
++    """Returns the latest cached market data depth & LTP state."""
++    from app.feed import feed_client
++    return {
++        "status": "success",
++        "cache": feed_client.market_cache
++    }
++
+diff --git a/backend/app/routes/feed.py b/backend/app/routes/feed.py
+new file mode 100644
+index 0000000..7ad9c4a
+--- /dev/null
++++ b/backend/app/routes/feed.py
+@@ -0,0 +1,149 @@
++import asyncio
++import json
++from typing import List, Optional
++from fastapi import APIRouter, HTTPException, BackgroundTasks, status
++from pydantic import BaseModel, Field
++from app.feed import feed_client
++
++router = APIRouter(prefix="/feed", tags=["Market Feed"])
++
++class SubscribeRequest(BaseModel):
++    instruments: List[List[int]] = Field(
++        ...,
++        example=[[1, 2885], [1, 11536], [1, 1333]],
++        description="List of [exchangeCode, token] pairs. Exchange 1 = NSE Cash."
++    )
++
++@router.get("/token")
++async def get_token():
++    """
++    Get configured static devapi ACCESS_TOKEN.
++    """
++    return {
++        "status": "success",
++        "access_token": feed_client.access_token
++    }
++
++
++@router.get("/ephemeral-key")
++async def get_ephemeral_key():
++    """
++    2. Obtain Ephemeral WebSocket Key (GET /websocket/ephemeral-key)
++    Fetches short-lived key for WebSocket connection. Auto re-authenticates on HTTP 401.
++    """
++    try:
++        key = await feed_client.get_ephemeral_key()
++        return {
++            "status": "success",
++            "message": "Ephemeral key retrieved successfully",
++            "ephemeral_key": key
++        }
++    except Exception as e:
++        raise HTTPException(
++            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
++            detail=f"Failed to retrieve ephemeral key: {str(e)}"
++        )
++
++@router.post("/start")
++async def start_feed(background_tasks: BackgroundTasks):
++    """
++    3. Start Live Market Data Stream
++    Launches WebSocket client background task to connect, subscribe, and stream binary packets.
++    """
++    if feed_client.is_running:
++        return {
++            "status": "warning",
++            "message": "Market feed WebSocket client is already running."
++        }
++    
++    background_tasks.add_task(feed_client.connect_and_listen)
++    return {
++        "status": "success",
++        "message": "Market feed WebSocket client started in background."
++    }
++
++@router.post("/stop")
++async def stop_feed():
++    """
++    Stop Live Market Data Stream
++    Stops the background WebSocket listener task.
++    """
++    if not feed_client.is_running:
++        return {
++            "status": "info",
++            "message": "Market feed WebSocket is not currently running."
++        }
++    feed_client.stop()
++    return {
++        "status": "success",
++        "message": "Market feed WebSocket stop signal sent successfully."
++    }
++
++@router.get("/status")
++async def get_feed_status():
++    """
++    Get Live Market Feed Status
++    Returns client running state, token status, and subscribed instrument details.
++    """
++    return {
++        "status": "success",
++        "is_running": feed_client.is_running,
++        "has_access_token": feed_client.access_token is not None,
++        "has_ephemeral_key": feed_client.ephemeral_key is not None,
++        "subscribed_instruments": feed_client.subscribed_instruments,
++        "cached_instruments_count": len(feed_client.market_cache)
++    }
++
++@router.get("/depth")
++async def get_market_depth(exchange_code: Optional[int] = 1, token: Optional[int] = None):
++    """
++    Get Live Market Depth & LTP Cache
++    Query cached full depth and LTP data. Pass token (e.g. ?exchange_code=1&token=2885) or omit to get all.
++    """
++    if token is not None:
++        key = f"{exchange_code}_{token}"
++        depth_data = feed_client.market_cache.get(key)
++        if not depth_data:
++            raise HTTPException(
++                status_code=status.HTTP_404_NOT_FOUND,
++                detail=f"No market depth cached for instrument {key}"
++            )
++        return {
++            "status": "success",
++            "instrument": key,
++            "data": depth_data
++        }
++    
++    return {
++        "status": "success",
++        "count": len(feed_client.market_cache),
++        "cache": feed_client.market_cache
++    }
++
++@router.post("/subscribe")
++async def subscribe_instruments(payload: SubscribeRequest):
++    """
++    Subscribe to Instruments
++    Updates subscribed instrument list and transmits subscription payload to active WebSocket stream.
++    """
++    feed_client.subscribed_instruments = payload.instruments
++    
++    if feed_client.websocket and feed_client.is_running:
++        sub_payload = {
++            "Task": "subscribe",
++            "Mode": "full",
++            "Instruments": payload.instruments
++        }
++        try:
++            await feed_client.websocket.send(json.dumps(sub_payload))
++        except Exception as e:
++            raise HTTPException(
++                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
++                detail=f"Failed to send subscription frame: {str(e)}"
++            )
++
++    return {
++        "status": "success",
++        "message": f"Updated subscription list to {len(payload.instruments)} instruments.",
++        "subscribed_instruments": feed_client.subscribed_instruments
++    }
+diff --git a/backend/pyproject.toml b/backend/pyproject.toml
+index cf79829..874af2b 100644
+--- a/backend/pyproject.toml
++++ b/backend/pyproject.toml
+@@ -8,4 +8,6 @@ dependencies = [
+     "python-dotenv>=1.2.4",
+     "pyjwt>=2.8.0",
+     "email-validator>=2.0.0",
++    "httpx>=0.28.0",
++    "websockets>=14.0",
+ ]
+diff --git a/backend/uv.lock b/backend/uv.lock
+index 28c9c9d..5a3d1a4 100644
+--- a/backend/uv.lock
++++ b/backend/uv.lock
+@@ -1,5 +1,5 @@
+ version = 1
+-revision = 5
++revision = 3
+ requires-python = ">=3.14"
+ 
+ [[package]]
+@@ -49,18 +49,22 @@ source = { virtual = "." }
+ dependencies = [
+     { name = "email-validator" },
+     { name = "fastapi", extra = ["standard"] },
++    { name = "httpx" },
+     { name = "motor" },
+     { name = "pyjwt" },
+     { name = "python-dotenv" },
++    { name = "websockets" },
+ ]
+ 
+ [package.metadata]
+ requires-dist = [
+     { name = "email-validator", specifier = ">=2.0.0" },
+     { name = "fastapi", extras = ["standard"], specifier = ">=0.143.0" },
++    { name = "httpx", specifier = ">=0.28.0" },
+     { name = "motor", specifier = ">=3.7.1" },
+     { name = "pyjwt", specifier = ">=2.8.0" },
+     { name = "python-dotenv", specifier = ">=1.2.4" },
++    { name = "websockets", specifier = ">=14.0" },
+ ]
+ 
+ [[package]]
