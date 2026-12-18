@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ const DEFAULT_NAV_ITEMS: FooterNavItem[] = [
   { label: "Services & gallery", href: "/services" },
   { label: "Contact", href: "/contact" },
   { label: "Visit our store", href: "/visit" },
+  { label: "Staff Login", href: "/staff-login" },
 ];
 
 const DEFAULT_STORE_INFO: StoreInfo = {
@@ -72,6 +74,7 @@ export function Footer({
           <h2 className="mb-3 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">
             Explore
           </h2>
+
           <nav
             aria-label="Footer"
             className="flex flex-col items-start gap-2.5"
@@ -93,6 +96,7 @@ export function Footer({
           <h2 className="mb-3 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">
             Find us
           </h2>
+
           <address className="flex flex-col gap-3 font-sans text-sm not-italic leading-relaxed text-paper/90">
             <div className="flex items-start gap-2.5">
               <MapPin
@@ -130,6 +134,7 @@ export function Footer({
           &copy; Nagar &middot; In-store retail &amp; tailoring. No online
           purchases.
         </p>
+
         <Link
           href="/visit"
           className="font-sans text-xs font-medium text-mustard transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"

@@ -1,9 +1,12 @@
+
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Geist, Geist_Mono, Inter } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Geist,
+  Geist_Mono,
+  Inter,
+} from "next/font/google";
 import "./globals.css";
-import { NavBar } from "@components/NavBar";
-import { Footer } from "@components/Footer";
-import { MotionProvider } from "@components/motion/MotionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,19 +35,19 @@ export const metadata: Metadata = {
   description: "Nagar",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
-      lang="en" data-scroll-behavior="smooth"
-      
+      lang="en"
+      data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} ${cormorantGaramond.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <MotionProvider>
-          <NavBar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </MotionProvider>
+        {children}
       </body>
     </html>
   );
