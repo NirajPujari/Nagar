@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nagar — Sarees & Stitches
 
-## Getting Started
+Full-stack web application for **Nagar**, an in-store saree boutique and custom tailoring studio. Includes the public editorial website, staff login, and a role-based management workspace for both **Admin / Owner** and **Employee / Tailor** views.
 
-First, run the development server:
+## Repository Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+nagar/
+├── frontend/   # Next.js 16 (App Router, Tailwind CSS v4, Motion, shadcn)
+└── backend/    # NestJS 11 REST API (in-memory store, no database required)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- [Frontend Documentation](./frontend/README.md)
+- [Backend Documentation](./backend/README.md)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick Start
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run both apps in separate terminals:
 
-## Learn More
+### 1. Backend (NestJS API on `http://localhost:4000/api`)
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cd backend
+npm install
+npm run start:dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 2. Frontend (Next.js App on `http://localhost:3000`)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+## Staff Portal Demo Access (`/login`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Admin / Owner view**: Sign in with `aarav@nagarboutique.example` or `admin@nagarboutique.example` (any non-empty password).
+- **Employee / Tailor view**: Sign in with any other valid email (any non-empty password).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **Note:** All store contact details, inventory counts, tailoring jobs, and INR amounts are illustrative mock data for demonstration.
