@@ -1,12 +1,93 @@
-
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Scissors, X } from "lucide-react";
+import { ArrowUpRight, Scissors, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { NagarButton } from "@/components/NagarButton";
+import { SectionHeading } from "@/components/home/SectionHeading";
+import { VisitInvitationSection } from "@/components/home/VisitInvitationSection";
+import {
+  FadeIn,
+  MouseGlowCard,
+  ParallaxImage,
+  StaggerGroup,
+  StaggerItem,
+} from "@/components/motion/Reveal";
+import { cn } from "@/lib/utils";
 
-const services = [
+const CATEGORIES = [
+  "All inspiration",
+  "Sarees",
+  "Blouses",
+  "Suits",
+  "Alterations",
+  "Tailoring",
+] as const;
+
+type Category = (typeof CATEGORIES)[number];
+
+type GalleryItem = {
+  title: string;
+  category: Exclude<Category, "All inspiration">;
+  subtitle: string;
+  image: string;
+  description: string;
+};
+
+const GALLERY_ITEMS: GalleryItem[] = [
+  {
+    title: "Handloom cottons",
+    category: "Sarees",
+    subtitle: "Soft texture. Everyday ease.",
+    image: "/images/gallery-cottons.png",
+    description:
+      "Breathable weaves and gentle borders chosen for everyday comfort. Visit us in store to feel the weight and drape of each cotton saree.",
+  },
+  {
+    title: "Celebration silks",
+    category: "Sarees",
+    subtitle: "Woven borders made for your moments.",
+    image: "/images/gallery-silks.png",
+    description:
+      "Silks with presence, without the fuss. Explore rich colours and traditional weaves curated for weddings, festivals, and family gatherings.",
+  },
+  {
+    title: "A considered neckline",
+    category: "Blouses",
+    subtitle: "Made-to-measure designer blouses.",
+    image: "/images/gallery-blouse.png",
+    description:
+      "From a simple everyday neckline to a special-occasion detail, we shape every blouse around your measurements and comfort.",
+  },
+  {
+    title: "Everyday elegance",
+    category: "Suits",
+    subtitle: "Coordinated sets, fitted for comfort.",
+    image: "/images/gallery-suits.png",
+    description:
+      "Thoughtfully coordinated suit sets tailored to sit cleanly and move easily through your day.",
+  },
+  {
+    title: "The right little change",
+    category: "Alterations",
+    subtitle: "Sleeves, lengths and fit refinements.",
+    image: "/images/gallery-alterations.png",
+    description:
+      "Small adjustments that make a favourite garment feel like it was made for you from the start.",
+  },
+  {
+    title: "Made around you",
+    category: "Tailoring",
+    subtitle: "From design reference to final fitting.",
+    image: "/images/gallery-tailoring.png",
+    description:
+      "Bring a reference, a favourite piece, or an idea. We guide fabric choices, measurements, and finishing details together.",
+  },
+];
+
+const SERVICES = [
   {
     number: "01",
     title: "Sarees",
@@ -17,7 +98,7 @@ const services = [
   },
   {
     number: "02",
-    title: "Designer Blouses",
+    title: "Designer blouses",
     description:
       "Thoughtfully designed blouses with details and fits that complement your style.",
     details:
@@ -41,7 +122,7 @@ const services = [
   },
   {
     number: "05",
-    title: "Fall & Pico",
+    title: "Fall & pico",
     description:
       "Neat finishing touches that make your saree ready for a beautiful drape.",
     details:
@@ -49,7 +130,7 @@ const services = [
   },
   {
     number: "06",
-    title: "Custom Tailoring",
+    title: "Custom tailoring",
     description:
       "Bring your ideas to life with garments tailored to your preferences.",
     details:
@@ -57,90 +138,48 @@ const services = [
   },
 ];
 
-const gallery = [
+const FOCUS_ROWS = [
   {
-    title: "The Art of Weaving",
-    category: "FABRIC & DETAIL",
-    image: "/images/hero-weave.png",
-    position: "center",
-    description:
-      "Every thread contributes to the beauty of a textile. Discover the textures, patterns and details that make Indian fabrics special.",
+    label: "Bring along",
+    text: "Your saree or fabric, any design references and a blouse whose fit you like.",
   },
   {
-    title: "Made for Celebrations",
-    category: "COLLECTION",
-    image: "/images/collection-celebration.png",
-    position: "center",
-    description:
-      "Special occasions deserve something memorable. Explore the colours, elegance and beauty of festive Indian fashion.",
+    label: "We will discuss",
+    text: "Neckline, sleeves, lining, fastening, measurements and fabric suitability.",
   },
   {
-    title: "Everyday Elegance",
-    category: "COLLECTION",
-    image: "/images/collection-everyday.png",
-    position: "center",
-    description:
-      "Style does not need a special occasion. Celebrate the beauty of textiles and outfits made for everyday moments.",
-  },
-  {
-    title: "The Finishing Touch",
-    category: "CRAFTSMANSHIP",
-    image: "/images/collection-finishing.png",
-    position: "center",
-    description:
-      "The smallest details can make a beautiful difference. Appreciate the finishing touches that complete a garment.",
-  },
-  {
-    title: "A Story of Craft",
-    category: "OUR STORY",
-    image: "/images/brand-story-craft.png",
-    position: "center",
-    description:
-      "A celebration of craftsmanship, thoughtful details and the timeless appeal of Indian textiles.",
-  },
-  {
-    title: "Details That Matter",
-    category: "FABRIC JOURNAL",
-    image: "/images/fabric-journal-detail.png",
-    position: "center",
-    description:
-      "Look closer at the textures, colours and details that give every fabric its own character.",
+    label: "Before you leave",
+    text: "Confirm the design, fitting date and collection plan with the team. Prices and timing are discussed in store.",
   },
 ];
 
-const process = [
+const SUPPORTING_SERVICES = [
   {
-    number: "01",
-    title: "Discover",
+    title: "Fall & pico",
     description:
-      "Tell us what you are looking for and explore the possibilities with us.",
+      "A clean edge and a considered fall help your saree drape beautifully. Bring your saree for an in-store assessment.",
   },
   {
-    number: "02",
-    title: "Select",
+    title: "Alterations & repairs",
     description:
-      "Choose fabrics, designs and details that reflect your personal style.",
-  },
-  {
-    number: "03",
-    title: "Create",
-    description:
-      "Our tailoring process brings your selection and preferences together.",
-  },
-  {
-    number: "04",
-    title: "Perfect",
-    description:
-      "We focus on the finishing touches to make your garment feel complete.",
+      "Bring the garment and tell us what needs changing. We will explain what is possible before work begins.",
   },
 ];
 
 export default function ServicesPage() {
-  const [selectedService, setSelectedService] =
-    useState<(typeof services)[number] | null>(null);
+  const [activeCategory, setActiveCategory] =
+    useState<Category>("All inspiration");
+  const [selectedService, setSelectedService] = useState<
+    (typeof SERVICES)[number] | null
+  >(null);
+  const [selectedGallery, setSelectedGallery] = useState<GalleryItem | null>(
+    null,
+  );
 
-  const [selectedGallery, setSelectedGallery] =
-    useState<(typeof gallery)[number] | null>(null);
+  const filteredGallery =
+    activeCategory === "All inspiration"
+      ? GALLERY_ITEMS
+      : GALLERY_ITEMS.filter((item) => item.category === activeCategory);
 
   const isPopupOpen = Boolean(selectedService || selectedGallery);
 
@@ -153,14 +192,11 @@ export default function ServicesPage() {
     if (!isPopupOpen) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        closePopup();
-      }
+      if (event.key === "Escape") closePopup();
     }
 
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
@@ -168,361 +204,349 @@ export default function ServicesPage() {
   }, [isPopupOpen]);
 
   return (
-    <div className="w-full bg-paper text-ink">
-
-      {/* HERO SECTION */}
-      <section className="px-6 py-20 md:px-12 md:py-28 lg:px-20">
-        <div className="mx-auto max-w-5xl text-center">
-          <p className="mb-5 text-xs font-semibold tracking-[4px] text-mustard-deep">
-            THE NAGAR EXPERIENCE
-          </p>
-
-          <h1 className="font-serif text-5xl font-normal leading-tight md:text-7xl">
-            Services & Gallery
-          </h1>
-
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-muted-ink md:text-lg">
-            From finding the perfect fabric to the final finishing touch,
-            discover thoughtful services and craftsmanship that make every
-            detail special.
-          </p>
-
-          <div className="mt-9 flex flex-wrap justify-center gap-4">
-            <Link
-              href="#services"
-              className="inline-flex items-center gap-2 bg-mustard px-7 py-4 text-sm font-semibold transition-colors hover:bg-mustard-deep"
-            >
-              Explore Services <ArrowRight size={17} />
-            </Link>
-
-            <Link
-              href="#gallery"
-              className="inline-flex items-center gap-2 border border-ink px-7 py-4 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
-            >
-              View Gallery <ArrowUpRight size={17} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* INTRODUCTION IMAGE */}
-      <section className="px-6 pb-20 md:px-12 lg:px-20">
-        <div className="relative mx-auto flex h-[350px] max-w-7xl items-center justify-center overflow-hidden bg-[#FAF8F2] md:h-[550px]">
-          <Image
-            src="/images/hero-weave.png"
-            alt="Nagar saree and textile collection"
-            fill
-            priority
-            sizes="100vw"
-            className="object-contain"
+    <div className="flex w-full flex-col bg-paper text-ink">
+      {/* HERO & FILTERABLE GALLERY (THE NAGAR EDIT) */}
+      <section className="w-full bg-paper px-6 py-12 md:px-12 md:py-16 lg:px-20 lg:py-[72px]">
+        <FadeIn>
+          <SectionHeading
+            eyebrow="THE NAGAR EDIT"
+            title="Beautiful things. Thoughtfully finished."
+            description="Explore the weaves, silhouettes and small details we love. A gallery for inspiration — the current selection is waiting in store."
           />
-        </div>
+        </FadeIn>
 
-        <p className="mt-4 text-right text-xs tracking-[2px] text-muted-ink">
-          CRAFTED WITH CARE. FINISHED WITH DETAIL.
-        </p>
-      </section>
-
-      {/* SERVICES SECTION */}
-      <section
-        id="services"
-        className="bg-mustard-tint px-6 py-20 md:px-12 md:py-24 lg:px-20"
-      >
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-12 max-w-2xl">
-            <p className="mb-4 text-xs font-semibold tracking-[3px] text-mustard-deep">
-              WHAT WE OFFER
-            </p>
-
-            <h2 className="font-serif text-4xl font-normal md:text-6xl">
-              Thoughtful services, beautiful results.
-            </h2>
-
-            <p className="mt-5 leading-7 text-muted-ink">
-              Every garment deserves attention. Explore the services available
-              at Nagar, created around your style and needs.
-            </p>
+        {/* Category Filter Tabs */}
+        <FadeIn delay={0.1}>
+          <div
+            role="tablist"
+            aria-label="Gallery categories"
+            className="mt-8 flex flex-wrap items-center gap-2.5"
+          >
+            {CATEGORIES.map((category) => {
+              const isActive = activeCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveCategory(category)}
+                  className={cn(
+                    "rounded-[4px] px-3.5 py-2 font-sans text-xs font-semibold tracking-[0.02em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:text-[13px]",
+                    isActive
+                      ? "border border-mustard bg-mustard-tint text-ink"
+                      : "border border-ink/25 bg-transparent text-ink hover:bg-ink hover:text-paper",
+                  )}
+                >
+                  {category}
+                </button>
+              );
+            })}
           </div>
+        </FadeIn>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <button
-                key={service.number}
-                type="button"
-                onClick={() => setSelectedService(service)}
-                className="group flex min-h-[240px] flex-col justify-between border border-ink/30 bg-paper/60 p-7 text-left transition-all duration-300 hover:-translate-y-1 hover:bg-paper"
-              >
-                <div className="w-full">
-                  <div className="mb-7 flex items-center justify-between">
-                    <span className="font-serif text-2xl text-mustard-deep">
-                      {service.number}
-                    </span>
-
-                    <Scissors
-                      size={20}
-                      strokeWidth={1.4}
-                      className="text-ink/60"
-                    />
-                  </div>
-
-                  <h3 className="font-sans text-xl font-semibold">
-                    {service.title}
-                  </h3>
-
-                  <p className="mt-3 text-sm leading-7 text-muted-ink">
-                    {service.description}
-                  </p>
-                </div>
-
-                <span className="mt-6 flex w-full items-center justify-between text-sm font-semibold">
-                  <span>Explore Service</span>
-
-                  <ArrowUpRight
-                    size={17}
-                    className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-                  />
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* GALLERY SECTION */}
-      <section
-        id="gallery"
-        className="px-6 py-20 md:px-12 md:py-24 lg:px-20"
-      >
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div>
-              <p className="mb-4 text-xs font-semibold tracking-[3px] text-mustard-deep">
-                A VISUAL JOURNAL
-              </p>
-
-              <h2 className="font-serif text-4xl md:text-6xl">
-                A closer look at Nagar.
-              </h2>
-            </div>
-
-            <p className="max-w-md text-sm leading-7 text-muted-ink">
-              A collection of textures, colours and thoughtful details that
-              celebrate the beauty of Indian textiles and craftsmanship.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {gallery.map((item) => (
-              <button
+        {/* Responsive Image Gallery */}
+        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredGallery.map((item) => (
+              <motion.button
                 key={item.title}
+                layout
                 type="button"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -4 }}
                 onClick={() => setSelectedGallery(item)}
                 aria-label={`View ${item.title}`}
-                className="group w-full text-left"
+                className="group flex flex-col gap-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
               >
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-mustard-tint">
+                <div className="relative aspect-[410/430] w-full overflow-hidden bg-mustard-tint/30">
                   <Image
                     src={item.image}
                     alt={item.title}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    style={{ objectPosition: item.position }}
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                   />
                 </div>
 
-                <p className="mt-5 text-[10px] font-semibold tracking-[3px] text-mustard-deep">
-                  {item.category}
-                </p>
-
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <h3 className="font-serif text-2xl">{item.title}</h3>
-
-                  <ArrowUpRight
-                    size={19}
-                    className="shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-                  />
+                <div className="flex flex-col gap-1 pt-1">
+                  <h3 className="font-serif text-[30px] font-normal leading-[1.25] text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="font-sans text-[15px] font-normal leading-[1.6] text-muted-ink">
+                    <span className="font-medium text-ink">
+                      {item.category}
+                    </span>{" "}
+                    &middot; {item.subtitle}
+                  </p>
+                  <span className="mt-2 inline-flex items-center gap-1.5 font-sans text-[15px] font-medium leading-[1.6] text-ink transition-colors group-hover:text-mustard-deep">
+                    Ask in store
+                    <ArrowUpRight
+                      className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </div>
-
-                <p className="mt-2 text-xs text-muted-ink">
-                  Click to explore
-                </p>
-              </button>
+              </motion.button>
             ))}
-          </div>
+          </AnimatePresence>
         </div>
+
+        <p className="mt-8 font-sans text-xs font-normal leading-[1.55] text-muted-ink sm:text-[13px]">
+          Gallery images are illustrative. Fabrics, designs and availability
+          vary in store. No online orders.
+        </p>
       </section>
 
-      {/* PROCESS SECTION */}
-      <section className="bg-ink px-6 py-20 text-paper md:px-12 md:py-24 lg:px-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-14 max-w-2xl">
-            <p className="mb-4 text-xs font-semibold tracking-[3px] text-mustard">
-              HOW WE WORK
+      {/* SERVICE IN FOCUS · DESIGNER BLOUSES */}
+      <section className="w-full bg-mustard-tint px-6 py-14 md:px-12 md:py-16 lg:px-20 lg:py-[72px]">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <FadeIn className="lg:col-span-6">
+            <ParallaxImage
+              src="/images/service-blouses-focus.png"
+              alt="Tailored designer blouse craftsmanship at Nagar"
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              aspectClassName="aspect-[616/520]"
+            />
+          </FadeIn>
+
+          <FadeIn
+            delay={0.1}
+            className="flex flex-col items-start gap-6 lg:col-span-6"
+          >
+            <SectionHeading
+              eyebrow="SERVICE IN FOCUS · DESIGNER BLOUSES"
+              title="A blouse that feels like yours."
+            />
+
+            <p className="font-sans text-base font-normal leading-[1.6] text-ink md:text-lg">
+              From a simple everyday neckline to a special-occasion detail, we
+              work with you on shape, comfort and finish.
             </p>
 
-            <h2 className="font-serif text-4xl md:text-6xl">
-              From your idea to the final detail.
-            </h2>
-          </div>
+            <div className="flex w-full flex-col gap-5 border-y border-ink/20 py-5">
+              {FOCUS_ROWS.map((row) => (
+                <div key={row.label} className="flex flex-col gap-1">
+                  <h3 className="font-sans text-[15px] font-semibold leading-[1.55] text-ink">
+                    {row.label}
+                  </h3>
+                  <p className="font-sans text-[15px] font-normal leading-[1.55] text-muted-ink">
+                    {row.text}
+                  </p>
+                </div>
+              ))}
+            </div>
 
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {process.map((step) => (
-              <div key={step.number} className="border-t border-paper/30 pt-6">
-                <span className="font-serif text-3xl text-mustard">
-                  {step.number}
-                </span>
-
-                <h3 className="mt-5 font-serif text-3xl">
-                  {step.title}
-                </h3>
-
-                <p className="mt-4 text-sm leading-7 text-paper/70">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
+            <NagarButton
+              href="/contact"
+              label="Discuss your design"
+              icon={<ArrowUpRight className="size-4" aria-hidden="true" />}
+            />
+          </FadeIn>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="px-6 py-24 text-center md:px-12 md:py-28">
-        <p className="mb-4 text-xs font-semibold tracking-[3px] text-mustard-deep">
-          YOUR NAGAR STORY BEGINS HERE
-        </p>
+      {/* INTERACTIVE SERVICES GRID */}
+      <section
+        id="services"
+        className="w-full bg-paper px-6 py-14 md:px-12 md:py-16 lg:px-20 lg:py-[72px]"
+      >
+        <FadeIn>
+          <SectionHeading
+            eyebrow="WHAT WE OFFER"
+            title="Thoughtful services, beautiful results."
+            description="Every garment deserves attention. Select any service to read how we work with you in store."
+          />
+        </FadeIn>
 
-        <h2 className="font-serif text-4xl md:text-6xl">
-          Come visit us.
-        </h2>
+        <StaggerGroup className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {SERVICES.map((service) => (
+            <StaggerItem key={service.number}>
+              <button
+                type="button"
+                onClick={() => setSelectedService(service)}
+                className="block h-full w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <MouseGlowCard className="h-full min-h-[220px] border border-[#DED8C9] bg-paper p-6 transition-colors hover:bg-mustard-tint/35">
+                  <div className="flex w-full flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-serif text-2xl text-mustard-deep">
+                        {service.number}
+                      </span>
+                      <Scissors
+                        className="size-4 text-ink/60"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <h3 className="font-sans text-xl font-semibold leading-[1.3] text-ink md:text-2xl">
+                      {service.title}
+                    </h3>
+                    <p className="font-sans text-[15px] font-normal leading-[1.6] text-muted-ink">
+                      {service.description}
+                    </p>
+                  </div>
 
-        <p className="mx-auto mt-5 max-w-xl leading-7 text-muted-ink">
-          Explore our collections, discover our services and let us help you
-          find something that feels uniquely yours.
-        </p>
-
-        <Link
-          href="/visit"
-          className="mt-9 inline-flex items-center gap-3 bg-mustard px-8 py-4 text-sm font-semibold transition-colors hover:bg-mustard-deep"
-        >
-          Visit Our Store <ArrowUpRight size={17} />
-        </Link>
+                  <span className="mt-6 inline-flex items-center gap-1.5 font-sans text-[15px] font-semibold leading-none text-ink transition-colors group-hover:text-mustard-deep">
+                    Explore service
+                    <ArrowUpRight
+                      className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </MouseGlowCard>
+              </button>
+            </StaggerItem>
+          ))}
+        </StaggerGroup>
       </section>
 
-      {/* SHARED POPUP FOR SERVICES AND GALLERY */}
-      {isPopupOpen && (
-        <div
-          role="presentation"
-          onClick={closePopup}
-          className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm md:p-8"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={selectedService?.title || selectedGallery?.title}
-            onClick={(event) => event.stopPropagation()}
-            className="relative my-auto w-full max-w-4xl overflow-hidden bg-paper shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+      {/* CARE IN THE DETAILS */}
+      <section className="w-full border-t border-ink/15 bg-paper px-6 py-14 md:px-12 md:py-16 lg:px-20 lg:py-[72px]">
+        <FadeIn>
+          <SectionHeading
+            eyebrow="CARE IN THE DETAILS"
+            title="A complete finish."
+          />
+        </FadeIn>
+
+        <StaggerGroup className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {SUPPORTING_SERVICES.map((item) => (
+            <StaggerItem key={item.title}>
+              <MouseGlowCard className="h-full border border-ink/25 bg-mustard-tint/20 p-6 md:p-8">
+                <div className="flex flex-col gap-3">
+                  <h3 className="font-serif text-[32px] font-normal leading-[1.15] text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="font-sans text-base font-normal leading-[1.6] text-muted-ink">
+                    {item.description}
+                  </p>
+                </div>
+              </MouseGlowCard>
+            </StaggerItem>
+          ))}
+        </StaggerGroup>
+      </section>
+
+      {/* VISIT INVITATION */}
+      <VisitInvitationSection />
+
+      {/* SHARED DETAIL MODAL */}
+      <AnimatePresence>
+        {isPopupOpen ? (
+          <motion.div
+            role="presentation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={closePopup}
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-xs md:p-8"
           >
-            <button
-              type="button"
-              onClick={closePopup}
-              aria-label="Close popup"
-              className="absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center bg-paper text-ink shadow-md transition-colors hover:bg-mustard"
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedService?.title || selectedGallery?.title}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative my-auto w-full max-w-4xl overflow-hidden border border-[#DED8C9] bg-paper shadow-2xl"
             >
-              <X size={22} />
-            </button>
+              <button
+                type="button"
+                onClick={closePopup}
+                aria-label="Close dialog"
+                className="absolute top-4 right-4 z-20 flex size-11 items-center justify-center border border-ink/20 bg-paper text-ink transition-colors hover:bg-mustard"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </button>
 
-            {/* SERVICE POPUP */}
-            {selectedService && (
-              <div className="grid md:grid-cols-2">
-                <div className="flex min-h-[280px] flex-col justify-between bg-mustard-tint p-8 md:min-h-[480px] md:p-12">
-                  <span className="font-serif text-5xl text-mustard-deep">
-                    {selectedService.number}
-                  </span>
+              {selectedService ? (
+                <div className="grid md:grid-cols-2">
+                  <div className="flex min-h-[260px] flex-col justify-between bg-mustard-tint p-8 md:min-h-[460px] md:p-12">
+                    <span className="font-serif text-5xl text-mustard-deep">
+                      {selectedService.number}
+                    </span>
+                    <div>
+                      <p className="mb-3 font-sans text-xs font-semibold uppercase tracking-[2px] text-mustard-deep">
+                        NAGAR SERVICES
+                      </p>
+                      <h2 className="font-serif text-4xl leading-tight text-ink md:text-5xl">
+                        {selectedService.title}
+                      </h2>
+                    </div>
+                  </div>
 
-                  <div>
-                    <p className="mb-4 text-xs font-semibold tracking-[3px] text-mustard-deep">
-                      NAGAR SERVICES
+                  <div className="flex flex-col justify-center p-8 md:p-12">
+                    <p className="font-sans text-xs font-semibold uppercase tracking-[2px] text-mustard-deep">
+                      THOUGHTFULLY CREATED
                     </p>
-
-                    <h2 className="font-serif text-4xl leading-tight md:text-5xl">
-                      {selectedService.title}
-                    </h2>
+                    <h3 className="mt-4 font-serif text-3xl leading-snug text-ink">
+                      {selectedService.description}
+                    </h3>
+                    <div className="my-6 h-px w-16 bg-mustard-deep" />
+                    <p className="font-sans text-[15px] leading-[1.7] text-muted-ink">
+                      {selectedService.details}
+                    </p>
+                    <div className="mt-8">
+                      <Link
+                        href="/contact"
+                        onClick={closePopup}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] bg-mustard px-6 py-3 font-sans text-sm font-semibold text-ink transition-colors hover:bg-mustard/90"
+                      >
+                        Enquire About This Service
+                        <ArrowUpRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
+              ) : null}
 
-                <div className="flex flex-col justify-center p-8 md:p-12">
-                  <p className="text-xs font-semibold tracking-[3px] text-mustard-deep">
-                    THOUGHTFULLY CREATED
-                  </p>
+              {selectedGallery ? (
+                <div className="grid md:grid-cols-2">
+                  <div className="relative aspect-[4/5] min-h-[280px] bg-mustard-tint md:min-h-[480px]">
+                    <Image
+                      src={selectedGallery.image}
+                      alt={selectedGallery.title}
+                      fill
+                      sizes="(min-width: 768px) 50vw, 100vw"
+                      className="object-cover"
+                    />
+                  </div>
 
-                  <h3 className="mt-5 font-serif text-3xl leading-snug">
-                    {selectedService.description}
-                  </h3>
-
-                  <div className="my-7 h-px w-16 bg-mustard-deep" />
-
-                  <p className="text-sm leading-8 text-muted-ink">
-                    {selectedService.details}
-                  </p>
-
-                  <Link
-                    href="/contact"
-                    onClick={closePopup}
-                    className="mt-9 inline-flex w-fit items-center gap-3 bg-mustard px-7 py-4 text-sm font-semibold transition-colors hover:bg-mustard-deep"
-                  >
-                    Enquire About This Service
-                    <ArrowUpRight size={17} />
-                  </Link>
+                  <div className="flex flex-col justify-center p-8 md:p-12">
+                    <p className="font-sans text-xs font-semibold uppercase tracking-[2px] text-mustard-deep">
+                      {selectedGallery.category}
+                    </p>
+                    <h2 className="mt-4 font-serif text-4xl leading-tight text-ink md:text-5xl">
+                      {selectedGallery.title}
+                    </h2>
+                    <div className="my-6 h-px w-16 bg-mustard-deep" />
+                    <p className="font-sans text-[15px] leading-[1.7] text-muted-ink">
+                      {selectedGallery.description}
+                    </p>
+                    <div className="mt-8">
+                      <Link
+                        href="/contact"
+                        onClick={closePopup}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] bg-mustard px-6 py-3 font-sans text-sm font-semibold text-ink transition-colors hover:bg-mustard/90"
+                      >
+                        Get in Touch
+                        <ArrowUpRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* GALLERY POPUP */}
-            {selectedGallery && (
-              <div className="grid md:grid-cols-2">
-                <div className="relative aspect-[4/5] min-h-[280px] bg-mustard-tint md:min-h-[520px]">
-                  <Image
-                    src={selectedGallery.image}
-                    alt={selectedGallery.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    style={{
-                      objectPosition: selectedGallery.position,
-                    }}
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="flex flex-col justify-center p-8 md:p-12">
-                  <p className="text-xs font-semibold tracking-[3px] text-mustard-deep">
-                    {selectedGallery.category}
-                  </p>
-
-                  <h2 className="mt-5 font-serif text-4xl leading-tight md:text-5xl">
-                    {selectedGallery.title}
-                  </h2>
-
-                  <div className="my-7 h-px w-16 bg-mustard-deep" />
-
-                  <p className="text-sm leading-8 text-muted-ink">
-                    {selectedGallery.description}
-                  </p>
-
-                  <Link
-                    href="/contact"
-                    onClick={closePopup}
-                    className="mt-9 inline-flex w-fit items-center gap-3 bg-mustard px-7 py-4 text-sm font-semibold transition-colors hover:bg-mustard-deep"
-                  >
-                    Get in Touch
-                    <ArrowUpRight size={17} />
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              ) : null}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

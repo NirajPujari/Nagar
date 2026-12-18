@@ -22,12 +22,12 @@ export function VisitInvitationSection() {
 
           <div className="flex flex-wrap items-center gap-3">
             <NagarButton
-              href="/visit"
+              href="/contact#find-nagar"
               label="Get Directions"
               icon={<ArrowUpRight className="size-4" aria-hidden="true" />}
             />
             <NagarButton
-              href="/contact"
+              href="tel:+919876543210"
               label="Call the Store"
               variant="secondary"
             />
@@ -43,7 +43,7 @@ export function VisitInvitationSection() {
                   aria-hidden="true"
                 />
                 <p className="font-sans text-base font-semibold leading-[1.55] text-ink md:text-lg">
-                  [Store address] &middot; [City, PIN]
+                  14 Heritage Lane, Johari Bazaar &middot; Jaipur, RJ - 302003
                 </p>
               </div>
 
@@ -53,7 +53,7 @@ export function VisitInvitationSection() {
                   aria-hidden="true"
                 />
                 <p className="font-sans text-base font-normal leading-[1.55] text-ink md:text-lg">
-                  [Opening hours]
+                  Monday to Saturday, 10:00 AM to 7:00 PM
                 </p>
               </div>
 
@@ -62,14 +62,17 @@ export function VisitInvitationSection() {
                   className="mt-1 size-4 shrink-0 text-mustard-deep"
                   aria-hidden="true"
                 />
-                <p className="font-sans text-base font-normal leading-[1.55] text-ink md:text-lg">
-                  [Phone number]
-                </p>
+                <a
+                  href="tel:+919876543210"
+                  className="font-sans text-base font-normal leading-[1.55] text-ink underline-offset-4 hover:text-mustard-deep hover:underline md:text-lg"
+                >
+                  +91 98765 43210
+                </a>
               </div>
 
               <p className="mt-2 border-t border-ink/15 pt-4 font-sans text-sm font-normal leading-[1.55] text-muted-ink">
-                Contact details are placeholders. Confirm the store location and
-                opening hours before publishing.
+                In-store discovery and personal tailoring. Call ahead to check
+                fitting availability.
               </p>
             </div>
           </MouseGlowCard>

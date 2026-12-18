@@ -2,6 +2,7 @@ import { BrandStorySection } from "@/components/home/BrandStorySection";
 import { BrandValuesStrip } from "@/components/home/BrandValuesStrip";
 import { CollectionSection } from "@/components/home/CollectionSection";
 import { FabricJournalSection } from "@/components/home/FabricJournalSection";
+import { FaqSection } from "@/components/home/FaqSection";
 import { HeroSection } from "@/components/home/HeroSection";
 import { ServicesSection } from "@/components/home/ServicesSection";
 import { TailoringProcessSection } from "@/components/home/TailoringProcessSection";
@@ -20,6 +21,7 @@ export default function Home() {
       <FabricJournalSection />
       <TestimonialsSection />
       <VisitInvitationSection />
+      <FaqSection />
     </div>
   );
 }

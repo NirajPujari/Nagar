@@ -12,7 +12,7 @@ export function BrandValuesStrip() {
   return (
     <section
       aria-label="Brand values"
-      className="w-full border-y border-ink bg-paper px-6 py-6 md:px-12 lg:px-20"
+      className="w-full border-y border-[#DED8C9] bg-paper px-6 py-6 md:px-12 lg:px-20"
     >
       <FadeIn y={12}>
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">

@@ -40,7 +40,7 @@ export function TestimonialsSection() {
       <StaggerGroup className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
         {SAMPLE_QUOTES.map((item) => (
           <StaggerItem key={item.quote}>
-            <MouseGlowCard className="h-full border border-ink bg-paper p-6 md:p-8">
+            <MouseGlowCard className="h-full border border-[#DED8C9] bg-white/40 p-6 md:p-8">
               <figure className="flex h-full flex-col justify-between gap-6">
                 <figcaption className="font-sans text-xs font-medium uppercase leading-[1.55] tracking-[1px] text-muted-ink">
                   {item.label}

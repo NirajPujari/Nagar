@@ -96,7 +96,7 @@ export default function EmployeeLayout({
             </div>
 
             <Link
-              href="/staff-login"
+              href="/login"
               className="rounded-lg border border-[#DED8C9] px-4 py-2 text-sm transition-colors hover:bg-[#F0EBDD]"
             >
               Sign out

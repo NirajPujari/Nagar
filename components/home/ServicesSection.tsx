@@ -74,7 +74,7 @@ export function ServicesSection() {
               href={service.href}
               className="block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <MouseGlowCard className="h-full min-h-[212px] border border-ink bg-paper/35 p-6 transition-colors hover:bg-paper/80">
+              <MouseGlowCard className="h-full min-h-[212px] border border-ink/15 bg-paper/55 p-6 transition-colors hover:border-ink/30 hover:bg-paper">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-baseline justify-between gap-4">
                     <h3 className="font-sans text-2xl font-semibold leading-[1.3] text-ink">

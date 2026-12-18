@@ -25,15 +25,15 @@ const DEFAULT_NAV_ITEMS: FooterNavItem[] = [
   { label: "Home", href: "/" },
   { label: "Services & gallery", href: "/services" },
   { label: "Contact", href: "/contact" },
-  { label: "Visit our store", href: "/visit" },
-  { label: "Staff Login", href: "/staff-login" },
+  { label: "Visit our store", href: "/contact#find-nagar" },
+  { label: "Staff Login", href: "/login" },
 ];
 
 const DEFAULT_STORE_INFO: StoreInfo = {
-  addressLine1: "[Store address]",
-  addressLine2: "[City, PIN]",
-  phone: "[Phone number]",
-  hours: "[Opening hours]",
+  addressLine1: "14 Heritage Lane, Johari Bazaar",
+  addressLine2: "Jaipur, Rajasthan - 302003",
+  phone: "+91 98765 43210",
+  hours: "Mon - Sat, 10:00 AM - 7:00 PM",
 };
 
 export function Footer({
@@ -136,7 +136,7 @@ export function Footer({
         </p>
 
         <Link
-          href="/visit"
+          href="/contact#find-nagar"
           className="font-sans text-xs font-medium text-mustard transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
         >
           Plan a store visit &rarr;

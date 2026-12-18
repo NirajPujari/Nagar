@@ -27,7 +27,7 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
 export function NavBar({
   navItems = DEFAULT_NAV_ITEMS,
   ctaLabel = "Visit Our Store",
-  ctaHref = "/visit",
+  ctaHref = "/contact",
   activePath,
   className,
 }: NavBarProps) {
